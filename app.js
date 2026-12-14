@@ -54,11 +54,21 @@ async function getSession() {
   try {
     const res = await authFetch('/get-session');
     if (!res.ok) return null;
+
     const data = await res.json();
-    // Better Auth returns { session: {...}, user: {...} }
-    // session.token is the JWT we use for Data API
     if (!data?.session || !data?.user) return null;
-    return { token: data.session.token, user: data.user };
+
+    // Pehle session.token try karo
+    let token = data.session.token;
+
+    // Agar undefined hai, to response header se nikaalo
+    if (!token) {
+      token = res.headers.get('set-auth-jwt');
+    }
+
+    console.log('JWT token:', token); // Debug ke liye
+
+    return { token, user: data.user };
   } catch (err) {
     console.warn('getSession failed:', err);
     return null;
