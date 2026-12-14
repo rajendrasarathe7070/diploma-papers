@@ -1,5 +1,3 @@
-/* ========== THEME ========== */
-
 /* Dotted white background */
 body {
   background-color: #f8f9fa;
@@ -29,18 +27,23 @@ body {
   font-size: 16px;
 }
 
-/* Stat boxes */
+/* ============ STAT BOXES ============ */
 .stat-box {
   background: #fff;
   border: 1px solid #e9ecef;
   border-radius: 12px;
   padding: 14px;
   text-align: center;
+  transition: all 0.15s ease;
+}
+.stat-box:hover {
+  border-color: #cfe2ff;
+  box-shadow: 0 4px 12px rgba(13, 110, 253, 0.08);
 }
 .stat-num {
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 700;
-  color: #212529;
+  color: #0d6efd;
   line-height: 1;
 }
 .stat-label {
@@ -51,103 +54,229 @@ body {
   margin-top: 4px;
 }
 
-/* Group card */
+/* ============ GROUP CARD (Subject) ============ */
 .group-card {
   background: #fff;
   border: 1px solid #e9ecef;
-  border-radius: 12px;
-  padding: 16px;
+  border-radius: 16px;
+  padding: 18px;
   text-align: left;
   width: 100%;
   height: 100%;
   cursor: pointer;
-  transition: all 0.15s ease;
-  display: block;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  min-height: 180px;
 }
+
+.group-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #0d6efd, #6610f2);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
 .group-card:hover {
   border-color: #0d6efd;
-  box-shadow: 0 4px 14px rgba(13, 110, 253, 0.12);
-  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(13, 110, 253, 0.15);
+  transform: translateY(-3px);
 }
+
+.group-card:hover::before {
+  opacity: 1;
+}
+
+.group-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
 .group-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
   background: #e7f1ff;
   color: #0d6efd;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 15px;
+  font-size: 18px;
+  flex-shrink: 0;
 }
+
+/* Bada count badge — card ke andar sabse prominent */
+.group-count {
+  background: linear-gradient(135deg, #0d6efd, #6610f2);
+  color: #fff;
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1;
+  padding: 10px 16px;
+  border-radius: 12px;
+  box-shadow: 0 4px 10px rgba(13, 110, 253, 0.25);
+  min-width: 58px;
+  text-align: center;
+}
+
+.group-count small {
+  display: block;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.85;
+  font-weight: 500;
+  margin-top: 3px;
+}
+
 .group-name {
-  font-weight: 600;
-  font-size: 15px;
+  font-weight: 700;
+  font-size: 16px;
   color: #212529;
-  margin-bottom: 2px;
+  margin-bottom: 6px;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
+
 .group-meta {
   font-size: 12px;
   color: #6c757d;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px dashed #e9ecef;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
-/* Paper card */
+.group-meta .meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+/* ============ PAPER CARD ============ */
 .paper-card {
   background: #fff;
   border: 1px solid #e9ecef;
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 16px;
   height: 100%;
   display: flex;
   flex-direction: column;
-  transition: all 0.15s ease;
+  transition: all 0.2s ease;
+  position: relative;
+  overflow: hidden;
 }
+
 .paper-card:hover {
   border-color: #0d6efd;
-  box-shadow: 0 4px 14px rgba(13, 110, 253, 0.1);
+  box-shadow: 0 6px 20px rgba(13, 110, 253, 0.12);
+  transform: translateY(-2px);
 }
+
+/* Subject chip — top */
+.paper-subject {
+  display: inline-block;
+  background: #e7f1ff;
+  color: #0d6efd;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+  align-self: flex-start;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .paper-title {
   font-size: 15px;
   font-weight: 600;
   color: #212529;
-  line-height: 1.35;
+  line-height: 1.4;
   margin-bottom: 10px;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: 40px;
+  min-height: 42px;
 }
+
 .paper-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 5px;
   margin-bottom: 12px;
 }
-.paper-tags .badge {
-  font-weight: 500;
-  font-size: 11px;
-  padding: 4px 8px;
+
+/* Year badge — LIGHT BLUE background (aapki requirement) */
+.paper-year {
+  background: #cfe2ff;
+  color: #084298;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  letter-spacing: 0.02em;
 }
+
+/* Baaki tags (semester, exam type) */
+.paper-tag {
+  background: #f8f9fa;
+  color: #495057;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+  display: inline-flex;
+  align-items: center;
+}
+
 .paper-actions {
   margin-top: auto;
   display: flex;
   gap: 8px;
+  padding-top: 4px;
 }
+
 .paper-actions .btn {
   flex: 1;
   font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
 }
 
-/* Loading state */
+/* ============ LOADING / EMPTY ============ */
 .loading-state {
   text-align: center;
   padding: 60px 20px;
   color: #6c757d;
 }
 
-/* Empty state */
 .empty-state {
   text-align: center;
   padding: 60px 20px;
@@ -158,34 +287,129 @@ body {
   margin-bottom: 12px;
 }
 
-/* Load more */
 .load-more-wrap {
   text-align: center;
-  padding: 20px 0;
+  padding: 24px 0;
 }
 
-/* Mobile tweaks */
+/* ============ FLOATING SOCIAL WIDGET ============ */
+.social-widget {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1040;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.social-links {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: all 0.25s ease;
+  transform-origin: bottom right;
+}
+
+.social-widget.collapsed .social-links {
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(0.6) translateY(20px);
+  pointer-events: none;
+  height: 0;
+  gap: 0;
+}
+
+.social-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 20px;
+  text-decoration: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  transition: all 0.2s ease;
+  border: 2px solid #fff;
+}
+
+.social-btn:hover {
+  transform: scale(1.1);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  color: #fff;
+}
+
+.social-whatsapp {
+  background: #25D366;
+}
+.social-whatsapp:hover { background: #1eb855; }
+
+.social-instagram {
+  background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+}
+
+.social-facebook {
+  background: #1877F2;
+}
+.social-facebook:hover { background: #0f5fcb; }
+
+.social-call {
+  background: #0d6efd;
+}
+.social-call:hover { background: #0a58ca; }
+
+.social-toggle {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #212529;
+  color: #fff;
+  border: 2px solid #fff;
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  transition: all 0.2s ease;
+}
+
+.social-toggle:hover {
+  background: #0d6efd;
+  transform: scale(1.08);
+}
+
+/* Pulse animation jab collapsed ho */
+.social-widget.collapsed .social-toggle {
+  animation: pulse-ring 2s infinite;
+}
+
+@keyframes pulse-ring {
+  0% { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2), 0 0 0 0 rgba(13, 110, 253, 0.6); }
+  70% { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2), 0 0 0 14px rgba(13, 110, 253, 0); }
+  100% { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2), 0 0 0 0 rgba(13, 110, 253, 0); }
+}
+
+/* ============ MOBILE TWEAKS ============ */
 @media (max-width: 576px) {
-  .stat-num { font-size: 18px; }
-  .group-card { padding: 14px; }
+  .stat-num { font-size: 20px; }
+  .group-card { padding: 14px; min-height: 165px; }
+  .group-count { font-size: 18px; padding: 8px 12px; min-width: 50px; }
+  .group-name { font-size: 14px; }
   .paper-card { padding: 14px; }
+
+  .social-widget { right: 12px; bottom: 12px; gap: 8px; }
+  .social-btn { width: 42px; height: 42px; font-size: 17px; }
+  .social-toggle { width: 46px; height: 46px; font-size: 18px; }
+  .social-links { gap: 8px; }
 }
 
-/* Bootstrap overrides for cleaner look */
+/* Bootstrap focus polish */
 .form-control:focus,
 .form-select:focus {
   border-color: #86b7fe;
   box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
 }
-
-
-
-
-
-
-
-
-
-
-
-

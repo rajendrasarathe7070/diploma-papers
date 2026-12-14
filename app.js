@@ -923,13 +923,17 @@ function renderGroupsView() {
   const html = groups.map((g) => `
     <div class="col-6 col-md-4 col-lg-3 mb-3">
       <button class="group-card" data-subject="${escapeHtml(g.subject)}">
-        <div class="d-flex align-items-start justify-content-between mb-2">
+        <div class="group-card-top">
           <div class="group-icon">${escapeHtml((g.subject || '?')[0])}</div>
-          <span class="badge bg-primary rounded-pill">${g.count}</span>
+          <div class="group-count">
+            ${g.count}
+            <small>Papers</small>
+          </div>
         </div>
         <div class="group-name">${escapeHtml(g.subject)}</div>
         <div class="group-meta">
-          ${g.yearRange ? escapeHtml(g.yearRange) : ''}${g.yearRange && g.semRange ? ' · ' : ''}${g.semRange ? escapeHtml(g.semRange) : ''}
+          ${g.yearRange ? `<span class="meta-item"><i class="bi bi-calendar3"></i>${escapeHtml(g.yearRange)}</span>` : ''}
+          ${g.semRange ? `<span class="meta-item"><i class="bi bi-journal-bookmark"></i>${escapeHtml(g.semRange)}</span>` : ''}
         </div>
       </button>
     </div>
@@ -937,7 +941,6 @@ function renderGroupsView() {
 
   $('content').innerHTML = `<div class="row">${html}</div>`;
 
-  // Bind click
   document.querySelectorAll('.group-card').forEach((card) => {
     card.addEventListener('click', () => {
       activeSubject = card.dataset.subject;
@@ -997,8 +1000,8 @@ function renderPapersView() {
 
 function renderPaperCard(p) {
   const tags = [
-    p.semester && `<span class="badge bg-light text-dark border">${escapeHtml(p.semester)}</span>`,
-    p.exam_type && `<span class="badge bg-light text-dark border">${escapeHtml(p.exam_type)}</span>`,
+    p.semester && `<span class="paper-tag"><i class="bi bi-journal-bookmark me-1"></i>${escapeHtml(p.semester)}</span>`,
+    p.exam_type && `<span class="paper-tag"><i class="bi bi-pencil-square me-1"></i>${escapeHtml(p.exam_type)}</span>`,
   ].filter(Boolean).join('');
 
   const actions = [
@@ -1009,9 +1012,9 @@ function renderPaperCard(p) {
   return `
     <div class="col-md-6 col-lg-4 mb-3">
       <div class="paper-card">
-        <div class="d-flex justify-content-between align-items-start mb-2">
-          <span class="badge bg-primary-subtle text-primary-emphasis">${escapeHtml(p.subject || 'Other')}</span>
-          ${p.year ? `<span class="badge bg-dark">${escapeHtml(p.year)}</span>` : ''}
+        <div class="d-flex justify-content-between align-items-start mb-2 gap-2">
+          <span class="paper-subject">${escapeHtml(p.subject || 'Other')}</span>
+          ${p.year ? `<span class="paper-year"><i class="bi bi-calendar3"></i>${escapeHtml(p.year)}</span>` : ''}
         </div>
         <div class="paper-title">${escapeHtml(p.title)}</div>
         ${tags ? `<div class="paper-tags">${tags}</div>` : ''}
@@ -1235,6 +1238,23 @@ function bindEvents() {
     visibleCount = PAGE_SIZE;
     render();
   });
+
+
+
+
+
+
+    // Social widget toggle
+  const socialWidget = document.getElementById('social-widget');
+  const socialToggle = document.getElementById('social-toggle');
+  if (socialWidget && socialToggle) {
+    // Default: collapsed (sirf toggle button dikhe)
+    socialWidget.classList.add('collapsed');
+
+    socialToggle.addEventListener('click', () => {
+      socialWidget.classList.toggle('collapsed');
+    });
+  }
 }
 
 /* ============================================================
