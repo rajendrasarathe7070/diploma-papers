@@ -674,6 +674,59 @@ async function getSession() {
   }
 }
 
+/* ---------- ANONYMOUS TOKEN (public read ke liye) ---------- */
+let anonToken = null;        // { token, expiresAt }
+let anonTokenPromise = null;
+
+async function getAnonymousToken() {
+  // Valid cached token? (30 sec buffer)
+  if (anonToken && anonToken.expiresAt > Date.now() + 30_000) {
+    return anonToken.token;
+  }
+
+  // Duplicate concurrent calls avoid karo
+  if (anonTokenPromise) return anonTokenPromise;
+
+  anonTokenPromise = (async () => {
+    try {
+      const res = await fetch(`${AUTH_URL}/token/anonymous`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: { 'Accept': 'application/json' },
+      });
+
+      if (!res.ok) {
+        const body = await res.text().catch(() => '');
+        console.warn('[Auth] Anonymous token failed:', res.status, body);
+        return null;
+      }
+
+      const data = await res.json();
+      if (!data?.token) return null;
+
+      const raw = Number(data.expires_at);
+      const expiresAt = raw > 1e12 ? raw : (raw || 0) * 1000;
+
+      anonToken = {
+        token: data.token,
+        expiresAt: expiresAt || Date.now() + 10 * 60 * 1000,
+      };
+
+      console.log('[Auth] Anonymous JWT cached. Expires:',
+        new Date(anonToken.expiresAt).toLocaleTimeString());
+
+      return anonToken.token;
+    } catch (err) {
+      console.warn('[Auth] Anonymous token error:', err);
+      return null;
+    } finally {
+      anonTokenPromise = null;
+    }
+  })();
+
+  return anonTokenPromise;
+}
+
 async function signIn(email, password) {
   const res = await authFetch('/sign-in/email', {
     method: 'POST',
@@ -706,7 +759,21 @@ async function signOut() {
 async function dataFetch(path, opts = {}) {
   const headers = { 'Accept': 'application/json', ...(opts.headers || {}) };
   if (opts.body) headers['Content-Type'] = 'application/json';
-  if (session?.token) headers['Authorization'] = `Bearer ${session.token}`;
+
+  // 1. Logged-in user ka JWT (agar login hai to yahi use hoga)
+  let token = session?.token || null;
+
+  // 2. Login nahi hai to anonymous JWT lo
+  if (!token) {
+    token = await getAnonymousToken();
+  }
+
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  } else {
+    console.warn('[Data] No JWT available — PGRST302 aayega');
+  }
+
   return fetch(`${DATA_URL}${path}`, { ...opts, headers });
 }
 
