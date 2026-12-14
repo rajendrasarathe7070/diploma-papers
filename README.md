@@ -26,7 +26,7 @@
 
 | Layer | Technology |
 |---|---|
-| **Frontend** | HTML5, CSS3, Vanilla JavaScript (ES6+) |
+| **Frontend** | HTML5, CSS3,   JavaScript (ES6+) |
 | **UI Framework** | Bootstrap 5.3 + Bootstrap Icons |
 | **Database** | [Neon Postgres](https://neon.tech) (Serverless) |
 | **Authentication** | [Neon Managed Better Auth](https://neon.tech/docs/auth) |
