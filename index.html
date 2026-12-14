@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PYQ Portal — Previous Year Questions</title>
+  <meta name="author" content="Rajendra Sarathe" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Ambient neon glows -->
+  <div class="glow glow-1"></div>
+  <div class="glow glow-2"></div>
+  <div class="glow glow-3"></div>
+
+  <!-- ============ HEADER ============ -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo">P</div>
+        <div class="brand-text">
+          <div class="brand-name">PYQ Portal</div>
+          <div class="brand-tag">Created by <span>Rajendra Sarathe</span></div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-upload" class="btn btn-primary" hidden>+ Upload</button>
+        <button id="btn-signin" class="btn btn-ghost">Sign In</button>
+        <div id="user-menu" class="user-menu" hidden>
+          <button id="user-btn" class="user-btn">
+            <span class="user-avatar" id="user-avatar">?</span>
+            <span class="user-email" id="user-email"></span>
+            <span class="user-caret">▾</span>
+          </button>
+          <div id="user-dropdown" class="dropdown" hidden>
+            <div class="dropdown-info" id="dropdown-email"></div>
+            <button id="btn-signout" class="dropdown-item">Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-pill">📚 Previous Year Questions Hub</div>
+      <h1 class="hero-title">
+        <span class="gradient-text">Find Every PYQ</span><br />
+        in Seconds
+      </h1>
+      <p class="hero-subtitle">
+        Browse, search & upload previous year question papers.
+        Filter by subject, semester & year to find exactly what you need.
+      </p>
+      <div class="hero-stats">
+        <div class="stat">
+          <div class="stat-value" id="stat-total">0</div>
+          <div class="stat-label">Papers</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filters -->
+    <section class="filters">
+      <div class="search-wrap">
+        <input id="search" type="text" placeholder="Search by title, subject, or semester…" autocomplete="off" />
+        <span class="search-icon">🔍</span>
+      </div>
+
+      <div class="filters-row">
+        <select id="filter-subject">
+          <option value="">All Subjects</option>
+        </select>
+        <select id="filter-semester">
+          <option value="">All Semesters</option>
+        </select>
+        <select id="filter-year">
+          <option value="">All Years</option>
+        </select>
+      </div>
+
+      <button id="clear-filters" class="clear-filters" hidden>✕ Clear filters</button>
+    </section>
+
+    <!-- Papers grid -->
+    <section id="papers-grid" class="papers-grid"></section>
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="footer">
+    <p>© <span id="year"></span> PYQ Portal · Created by <span>Rajendra Sarathe</span></p>
+  </footer>
+
+  <!-- ============ AUTH MODAL ============ -->
+  <div id="auth-modal" class="modal" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Welcome to PYQ Portal</h2>
+        <button class="modal-close" data-close="auth-modal">✕</button>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-tab="signin">Sign In</button>
+        <button class="auth-tab" data-tab="signup">Sign Up</button>
+      </div>
+
+      <form id="signin-form" class="auth-form">
+        <input id="signin-email" type="email" placeholder="Email" required autocomplete="email" />
+        <input id="signin-password" type="password" placeholder="Password" required autocomplete="current-password" />
+        <div class="form-error" id="signin-error"></div>
+        <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+      </form>
+
+      <form id="signup-form" class="auth-form" hidden>
+        <input id="signup-name" type="text" placeholder="Full Name" required autocomplete="name" />
+        <input id="signup-email" type="email" placeholder="Email" required autocomplete="email" />
+        <input id="signup-password" type="password" placeholder="Password (min 8 chars)" required minlength="8" autocomplete="new-password" />
+        <div class="form-error" id="signup-error"></div>
+        <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ UPLOAD MODAL ============ -->
+  <div id="upload-modal" class="modal" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Upload Paper</h2>
+        <button class="modal-close" data-close="upload-modal">✕</button>
+      </div>
+
+      <form id="upload-form" class="auth-form">
+        <input id="u-title" type="text" placeholder="Title *" required />
+        <select id="u-subject" required>
+          <option value="">Select Subject *</option>
+        </select>
+
+        <div class="form-row">
+          <select id="u-semester">
+            <option value="">Semester</option>
+          </select>
+          <select id="u-year">
+            <option value="">Year</option>
+          </select>
+        </div>
+
+        <select id="u-exam-type">
+          <option value="">Exam Type</option>
+        </select>
+
+        <input id="u-pdf-url" type="url" placeholder="PDF URL (https://…)" />
+        <input id="u-drive-link" type="url" placeholder="Google Drive link (https://…)" />
+
+        <div class="form-error" id="upload-error"></div>
+        <button type="submit" class="btn btn-primary btn-block">Upload Paper</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
