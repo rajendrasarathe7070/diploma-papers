@@ -54,142 +54,79 @@ body {
   margin-top: 4px;
 }
 
-/* ============ GROUP CARD (Subject) ============ */
-.group-card {
-  background: #fff;
-  border: 1px solid #e9ecef;
+/* ============ PAPER CARD (main) ============ */
+.paper-card {
+  background: linear-gradient(135deg, #ffffff 0%, #f4f9ff 100%);
+  border: 1px solid #e1ecff;
   border-radius: 16px;
   padding: 18px;
-  text-align: left;
-  width: 100%;
   height: 100%;
-  cursor: pointer;
-  transition: all 0.2s ease;
   display: flex;
   flex-direction: column;
+  transition: all 0.25s ease;
   position: relative;
   overflow: hidden;
-  min-height: 180px;
 }
 
-.group-card::before {
+/* Watermark text — card ke background me */
+.paper-card::before {
+  content: attr(data-watermark);
+  position: absolute;
+  right: -8px;
+  bottom: -18px;
+  font-size: 84px;
+  font-weight: 900;
+  color: rgba(13, 110, 253, 0.07);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  pointer-events: none;
+  user-select: none;
+  font-family: 'Segoe UI', sans-serif;
+  transition: all 0.3s ease;
+}
+
+.paper-card::after {
   content: "";
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
-  height: 4px;
-  background: linear-gradient(90deg, #0d6efd, #6610f2);
+  height: 3px;
+  background: linear-gradient(90deg, #0d6efd, #6610f2, #d63384);
   opacity: 0;
-  transition: opacity 0.2s ease;
-}
-
-.group-card:hover {
-  border-color: #0d6efd;
-  box-shadow: 0 8px 24px rgba(13, 110, 253, 0.15);
-  transform: translateY(-3px);
-}
-
-.group-card:hover::before {
-  opacity: 1;
-}
-
-.group-card-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.group-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: #e7f1ff;
-  color: #0d6efd;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 18px;
-  flex-shrink: 0;
-}
-
-/* Bada count badge — card ke andar sabse prominent */
-.group-count {
-  background: linear-gradient(135deg, #0d6efd, #6610f2);
-  color: #fff;
-  font-weight: 700;
-  font-size: 20px;
-  line-height: 1;
-  padding: 10px 16px;
-  border-radius: 12px;
-  box-shadow: 0 4px 10px rgba(13, 110, 253, 0.25);
-  min-width: 58px;
-  text-align: center;
-}
-
-.group-count small {
-  display: block;
-  font-size: 9px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  opacity: 0.85;
-  font-weight: 500;
-  margin-top: 3px;
-}
-
-.group-name {
-  font-weight: 700;
-  font-size: 16px;
-  color: #212529;
-  margin-bottom: 6px;
-  line-height: 1.3;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.group-meta {
-  font-size: 12px;
-  color: #6c757d;
-  margin-top: auto;
-  padding-top: 8px;
-  border-top: 1px dashed #e9ecef;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.group-meta .meta-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-
-/* ============ PAPER CARD ============ */
-.paper-card {
-  background: #fff;
-  border: 1px solid #e9ecef;
-  border-radius: 14px;
-  padding: 16px;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  transition: all 0.2s ease;
-  position: relative;
-  overflow: hidden;
+  transition: opacity 0.25s ease;
 }
 
 .paper-card:hover {
   border-color: #0d6efd;
-  box-shadow: 0 6px 20px rgba(13, 110, 253, 0.12);
-  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(13, 110, 253, 0.16);
+  transform: translateY(-3px);
 }
 
-/* Subject chip — top */
+.paper-card:hover::before {
+  color: rgba(13, 110, 253, 0.11);
+  transform: scale(1.06);
+}
+
+.paper-card:hover::after {
+  opacity: 1;
+}
+
+/* Card ke andar ka content watermark ke upar rahe */
+.paper-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Top row: subject chip + year */
+.paper-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
 .paper-subject {
   display: inline-block;
   background: #e7f1ff;
@@ -198,14 +135,30 @@ body {
   font-weight: 600;
   padding: 4px 10px;
   border-radius: 999px;
-  margin-bottom: 10px;
-  align-self: flex-start;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  border: 1px solid #cfe2ff;
 }
 
+/* Year badge — LIGHT BLUE */
+.paper-year {
+  background: #cfe2ff;
+  color: #084298;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+  border: 1px solid #a9cfff;
+}
+
+/* Title */
 .paper-title {
   font-size: 15px;
   font-weight: 600;
@@ -219,6 +172,7 @@ body {
   min-height: 42px;
 }
 
+/* Tags row — semester, exam type */
 .paper-tags {
   display: flex;
   flex-wrap: wrap;
@@ -226,21 +180,6 @@ body {
   margin-bottom: 12px;
 }
 
-/* Year badge — LIGHT BLUE background (aapki requirement) */
-.paper-year {
-  background: #cfe2ff;
-  color: #084298;
-  font-size: 12px;
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 8px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  letter-spacing: 0.02em;
-}
-
-/* Baaki tags (semester, exam type) */
 .paper-tag {
   background: #f8f9fa;
   color: #495057;
@@ -253,6 +192,7 @@ body {
   align-items: center;
 }
 
+/* Actions */
 .paper-actions {
   margin-top: auto;
   display: flex;
@@ -342,23 +282,17 @@ body {
   color: #fff;
 }
 
-.social-whatsapp {
-  background: #25D366;
-}
+.social-whatsapp { background: #25D366; }
 .social-whatsapp:hover { background: #1eb855; }
 
 .social-instagram {
   background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
 }
 
-.social-facebook {
-  background: #1877F2;
-}
+.social-facebook { background: #1877F2; }
 .social-facebook:hover { background: #0f5fcb; }
 
-.social-call {
-  background: #0d6efd;
-}
+.social-call { background: #0d6efd; }
 .social-call:hover { background: #0a58ca; }
 
 .social-toggle {
@@ -382,7 +316,6 @@ body {
   transform: scale(1.08);
 }
 
-/* Pulse animation jab collapsed ho */
 .social-widget.collapsed .social-toggle {
   animation: pulse-ring 2s infinite;
 }
@@ -396,10 +329,9 @@ body {
 /* ============ MOBILE TWEAKS ============ */
 @media (max-width: 576px) {
   .stat-num { font-size: 20px; }
-  .group-card { padding: 14px; min-height: 165px; }
-  .group-count { font-size: 18px; padding: 8px 12px; min-width: 50px; }
-  .group-name { font-size: 14px; }
   .paper-card { padding: 14px; }
+  .paper-card::before { font-size: 68px; right: -6px; bottom: -14px; }
+  .paper-title { font-size: 14px; }
 
   .social-widget { right: 12px; bottom: 12px; gap: 8px; }
   .social-btn { width: 42px; height: 42px; font-size: 17px; }

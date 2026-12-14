@@ -591,6 +591,9 @@
 
 // // Retry button ke liye global expose
 // window.fetchPapers = fetchPapers;
+
+
+
 /* ============================================================
    DIPLOMA PAPERS — Vanilla JS + Neon Auth + Neon Data API
    Created by Rajendra Sarathe
@@ -612,8 +615,7 @@ const PAGE_SIZE = 60;
 /* ---------- STATE ---------- */
 let session = null;
 let allPapers = [];
-let filters = { search: '', subject: '', semester: '', year: '' };
-let activeSubject = null;
+let filters = { search: '', semester: '', year: '' };
 let visibleCount = PAGE_SIZE;
 let loading = true;
 
@@ -657,11 +659,9 @@ async function getSession() {
 
     let token = null;
 
-    // Header se JWT try karo (asli JWT yahin hota hai)
     const headerToken = res.headers.get('set-auth-jwt');
     if (headerToken) token = headerToken.replace(/^Bearer\s+/i, '').trim();
 
-    // Fallback: session.token agar JWT format me ho
     if (!token && typeof data.session.token === 'string') {
       const c = data.session.token.trim();
       if (c.split('.').length === 3 && c.startsWith('eyJ')) token = c;
@@ -672,59 +672,6 @@ async function getSession() {
     console.warn('getSession failed:', err);
     return null;
   }
-}
-
-/* ---------- ANONYMOUS TOKEN (public read ke liye) ---------- */
-let anonToken = null;        // { token, expiresAt }
-let anonTokenPromise = null;
-
-async function getAnonymousToken() {
-  // Valid cached token? (30 sec buffer)
-  if (anonToken && anonToken.expiresAt > Date.now() + 30_000) {
-    return anonToken.token;
-  }
-
-  // Duplicate concurrent calls avoid karo
-  if (anonTokenPromise) return anonTokenPromise;
-
-  anonTokenPromise = (async () => {
-    try {
-      const res = await fetch(`${AUTH_URL}/token/anonymous`, {
-        method: 'GET',
-        credentials: 'include',
-        headers: { 'Accept': 'application/json' },
-      });
-
-      if (!res.ok) {
-        const body = await res.text().catch(() => '');
-        console.warn('[Auth] Anonymous token failed:', res.status, body);
-        return null;
-      }
-
-      const data = await res.json();
-      if (!data?.token) return null;
-
-      const raw = Number(data.expires_at);
-      const expiresAt = raw > 1e12 ? raw : (raw || 0) * 1000;
-
-      anonToken = {
-        token: data.token,
-        expiresAt: expiresAt || Date.now() + 10 * 60 * 1000,
-      };
-
-      console.log('[Auth] Anonymous JWT cached. Expires:',
-        new Date(anonToken.expiresAt).toLocaleTimeString());
-
-      return anonToken.token;
-    } catch (err) {
-      console.warn('[Auth] Anonymous token error:', err);
-      return null;
-    } finally {
-      anonTokenPromise = null;
-    }
-  })();
-
-  return anonTokenPromise;
 }
 
 async function signIn(email, password) {
@@ -754,19 +701,60 @@ async function signOut() {
 }
 
 /* ============================================================
-   DATA API
+   DATA API + ANONYMOUS TOKEN
    ============================================================ */
+let anonToken = null;
+let anonTokenPromise = null;
+
+async function getAnonymousToken() {
+  if (anonToken && anonToken.expiresAt > Date.now() + 30_000) {
+    return anonToken.token;
+  }
+  if (anonTokenPromise) return anonTokenPromise;
+
+  anonTokenPromise = (async () => {
+    try {
+      const res = await fetch(`${AUTH_URL}/token/anonymous`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: { 'Accept': 'application/json' },
+      });
+      if (!res.ok) {
+        console.warn('[Auth] Anonymous token failed:', res.status);
+        return null;
+      }
+      const data = await res.json();
+      if (!data?.token) return null;
+
+      const raw = Number(data.expires_at);
+      const expiresAt = raw > 1e12 ? raw : (raw || 0) * 1000;
+
+      anonToken = {
+        token: data.token,
+        expiresAt: expiresAt || Date.now() + 10 * 60 * 1000,
+      };
+
+      console.log('[Auth] Anonymous JWT cached. Expires:',
+        new Date(anonToken.expiresAt).toLocaleTimeString());
+
+      return anonToken.token;
+    } catch (err) {
+      console.warn('[Auth] Anonymous token error:', err);
+      return null;
+    } finally {
+      anonTokenPromise = null;
+    }
+  })();
+
+  return anonTokenPromise;
+}
+
 async function dataFetch(path, opts = {}) {
   const headers = { 'Accept': 'application/json', ...(opts.headers || {}) };
   if (opts.body) headers['Content-Type'] = 'application/json';
 
-  // 1. Logged-in user ka JWT (agar login hai to yahi use hoga)
   let token = session?.token || null;
-
-  // 2. Login nahi hai to anonymous JWT lo
-  if (!token) {
-    token = await getAnonymousToken();
-  }
+  if (!token) token = await getAnonymousToken();
 
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
@@ -841,35 +829,10 @@ function getFilteredPapers() {
       (p.semester || '').toLowerCase().includes(q)
     );
   }
-  if (activeSubject) list = list.filter((p) => p.subject === activeSubject);
   if (filters.semester) list = list.filter((p) => p.semester === filters.semester);
   if (filters.year) list = list.filter((p) => Number(p.year) === Number(filters.year));
 
   return list;
-}
-
-function getGroups() {
-  const map = new Map();
-  allPapers.forEach((p) => {
-    const key = p.subject || 'Other';
-    if (!map.has(key)) map.set(key, []);
-    map.get(key).push(p);
-  });
-
-  return Array.from(map.entries()).map(([subject, list]) => {
-    const years = [...new Set(list.map((p) => p.year).filter(Boolean))];
-    const minY = years.length ? Math.min(...years) : null;
-    const maxY = years.length ? Math.max(...years) : null;
-    const yearRange =
-      !years.length ? '' :
-      minY === maxY ? String(minY) :
-      `${minY}–${maxY}`;
-
-    const sems = [...new Set(list.map((p) => p.semester).filter(Boolean))].sort();
-    const semRange = sems.length ? `${sems[0]}${sems.length > 1 ? '…' + sems[sems.length - 1] : ''}` : '';
-
-    return { subject, count: list.length, yearRange, semRange };
-  }).sort((a, b) => b.count - a.count);
 }
 
 /* ============================================================
@@ -877,9 +840,10 @@ function getGroups() {
    ============================================================ */
 function updateStats() {
   $('stat-total').textContent = allPapers.length.toLocaleString();
-  $('stat-subjects').textContent = getGroups().length;
-  const years = [...new Set(allPapers.map((p) => p.year).filter(Boolean))];
-  $('stat-years').textContent = years.length;
+  const subjects = new Set(allPapers.map((p) => p.subject).filter(Boolean));
+  $('stat-subjects').textContent = subjects.size;
+  const years = new Set(allPapers.map((p) => p.year).filter(Boolean));
+  $('stat-years').textContent = years.size;
 }
 
 function render() {
@@ -890,98 +854,29 @@ function render() {
         <div>Loading papers…</div>
       </div>`;
     $('result-count').textContent = 'Loading…';
-    $('toolbar').classList.add('d-none');
     return;
   }
 
-  const hasQuery = filters.search.trim() !== '';
-  const hasFilters = filters.semester || filters.year;
-  const showPapers = hasQuery || hasFilters || activeSubject;
-
-  if (showPapers) {
-    renderPapersView();
-  } else {
-    renderGroupsView();
-  }
-}
-
-function renderGroupsView() {
-  const groups = getGroups();
-  $('toolbar').classList.add('d-none');
-  $('result-count').textContent = `${allPapers.length.toLocaleString()} papers · ${groups.length} subjects`;
-
-  if (!groups.length) {
-    $('content').innerHTML = `
-      <div class="empty-state">
-        <div class="icon"><i class="bi bi-inbox"></i></div>
-        <div class="fw-semibold mb-1">No papers yet</div>
-        <div class="small text-muted">Be the first to upload one!</div>
-      </div>`;
-    return;
-  }
-
-  const html = groups.map((g) => `
-    <div class="col-6 col-md-4 col-lg-3 mb-3">
-      <button class="group-card" data-subject="${escapeHtml(g.subject)}">
-        <div class="group-card-top">
-          <div class="group-icon">${escapeHtml((g.subject || '?')[0])}</div>
-          <div class="group-count">
-            ${g.count}
-            <small>Papers</small>
-          </div>
-        </div>
-        <div class="group-name">${escapeHtml(g.subject)}</div>
-        <div class="group-meta">
-          ${g.yearRange ? `<span class="meta-item"><i class="bi bi-calendar3"></i>${escapeHtml(g.yearRange)}</span>` : ''}
-          ${g.semRange ? `<span class="meta-item"><i class="bi bi-journal-bookmark"></i>${escapeHtml(g.semRange)}</span>` : ''}
-        </div>
-      </button>
-    </div>
-  `).join('');
-
-  $('content').innerHTML = `<div class="row">${html}</div>`;
-
-  document.querySelectorAll('.group-card').forEach((card) => {
-    card.addEventListener('click', () => {
-      activeSubject = card.dataset.subject;
-      visibleCount = PAGE_SIZE;
-      render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-  });
-}
-
-function renderPapersView() {
   const papers = getFilteredPapers();
-  visibleCount = Math.min(visibleCount, papers.length || PAGE_SIZE);
-
-  // Toolbar
-  $('toolbar').classList.remove('d-none');
-  const contextParts = [];
-  if (activeSubject) contextParts.push(`Subject: ${activeSubject}`);
-  if (filters.search.trim()) contextParts.push(`Search: "${filters.search.trim()}"`);
-  if (filters.semester) contextParts.push(filters.semester);
-  if (filters.year) contextParts.push(filters.year);
-  $('toolbar-context').textContent = contextParts.join(' · ');
-
   $('result-count').textContent = `${papers.length.toLocaleString()} papers`;
 
   if (!papers.length) {
     $('content').innerHTML = `
       <div class="empty-state">
-        <div class="icon"><i class="bi bi-search"></i></div>
+        <div class="icon"><i class="bi bi-inbox"></i></div>
         <div class="fw-semibold mb-1">No papers found</div>
-        <div class="small text-muted">Try a different search or clear the filters.</div>
+        <div class="small text-muted">Try adjusting your search or filters.</div>
       </div>`;
     return;
   }
 
+  visibleCount = Math.min(visibleCount, papers.length);
   const toShow = papers.slice(0, visibleCount);
   const cards = toShow.map(renderPaperCard).join('');
   const hasMore = papers.length > visibleCount;
 
   $('content').innerHTML = `
-    <div class="row">${cards}</div>
+    <div class="row g-3">${cards}</div>
     ${hasMore ? `
       <div class="load-more-wrap">
         <button class="btn btn-outline-primary" id="load-more">
@@ -993,12 +888,16 @@ function renderPapersView() {
   if (hasMore) {
     $('load-more').addEventListener('click', () => {
       visibleCount += PAGE_SIZE;
-      renderPapersView();
+      render();
     });
   }
 }
 
 function renderPaperCard(p) {
+  // Watermark text: subject ka first letter + "PYQ" — e.g. "M-PYQ", "P-PYQ"
+  const firstLetter = (p.subject || 'P')[0].toUpperCase();
+  const watermark = `${firstLetter}·PYQ`;
+
   const tags = [
     p.semester && `<span class="paper-tag"><i class="bi bi-journal-bookmark me-1"></i>${escapeHtml(p.semester)}</span>`,
     p.exam_type && `<span class="paper-tag"><i class="bi bi-pencil-square me-1"></i>${escapeHtml(p.exam_type)}</span>`,
@@ -1010,9 +909,9 @@ function renderPaperCard(p) {
   ].filter(Boolean).join('');
 
   return `
-    <div class="col-md-6 col-lg-4 mb-3">
-      <div class="paper-card">
-        <div class="d-flex justify-content-between align-items-start mb-2 gap-2">
+    <div class="col-md-6 col-lg-4">
+      <div class="paper-card" data-watermark="${escapeHtml(watermark)}">
+        <div class="paper-card-head">
           <span class="paper-subject">${escapeHtml(p.subject || 'Other')}</span>
           ${p.year ? `<span class="paper-year"><i class="bi bi-calendar3"></i>${escapeHtml(p.year)}</span>` : ''}
         </div>
@@ -1202,20 +1101,6 @@ function bindEvents() {
     }
   });
 
-  // Back to groups
-  $('back-to-groups').addEventListener('click', () => {
-    activeSubject = null;
-    filters.search = '';
-    filters.semester = '';
-    filters.year = '';
-    $('search').value = '';
-    $('filter-semester').value = '';
-    $('filter-year').value = '';
-    visibleCount = PAGE_SIZE;
-    render();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
-
   // Search
   let searchTimer;
   $('search').addEventListener('input', () => {
@@ -1239,18 +1124,11 @@ function bindEvents() {
     render();
   });
 
-
-
-
-
-
-    // Social widget toggle
+  // Social widget toggle
   const socialWidget = document.getElementById('social-widget');
   const socialToggle = document.getElementById('social-toggle');
   if (socialWidget && socialToggle) {
-    // Default: collapsed (sirf toggle button dikhe)
     socialWidget.classList.add('collapsed');
-
     socialToggle.addEventListener('click', () => {
       socialWidget.classList.toggle('collapsed');
     });
