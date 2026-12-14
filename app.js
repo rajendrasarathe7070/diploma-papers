@@ -181,8 +181,7 @@ async function fetchPapers() {
   renderPapers();
 
   try {
-    // Query string manually build karte hain taaki encoding clean rahe
-    const parts = ['select=*', 'order=created_at.desc'];
+    const parts = ['select=*', 'order=created_at.desc', 'limit=200'];
 
     if (filters.subject) {
       parts.push(`subject=eq.${encodeURIComponent(filters.subject)}`);
@@ -196,48 +195,42 @@ async function fetchPapers() {
 
     const searchTerm = filters.search.trim();
     if (searchTerm) {
-      // PostgREST `or=` syntax — multiple ilike columns
       const s = searchTerm.replace(/[%_*]/g, '\\$&');
       const orExpr = `(title.ilike.*${s}*,subject.ilike.*${s}*,semester.ilike.*${s}*)`;
       parts.push(`or=${encodeURIComponent(orExpr)}`);
     }
 
     const url = `/papers?${parts.join('&')}`;
-
     console.log('[Data] URL:', DATA_URL + url);
-    console.log('[Data] Token present:', session?.token ? 'YES' : 'NO');
-    console.log('[Data] Session user:', session?.user?.email || '(none)');
 
     const res = await dataFetch(url);
 
     if (!res.ok) {
-      // Exact error detail capture karo
       const errorBody = await res.text().catch(() => '<no body>');
-      console.error('[Data] HTTP Status:', res.status);
-      console.error('[Data] Response Body:', errorBody);
+      console.error('[Data] HTTP Status:', res.status, 'Body:', errorBody);
+
+      loading = false;  // ✅ pehle set karo
 
       if (res.status === 401 || res.status === 403) {
         papers = [];
         renderPapers('auth');
-        loading = false;
         return;
       }
-
-      // Baaki status (400/404/500) ke liye detailed error throw karo
       throw new Error(`HTTP ${res.status}: ${errorBody.slice(0, 300)}`);
     }
 
     const data = await res.json();
     papers = Array.isArray(data) ? data : [];
     $('stat-total').textContent = papers.length;
+
+    loading = false;   // ✅ render se PEHLE false karo
     console.log('[Data] Loaded papers:', papers.length);
     renderPapers();
   } catch (err) {
+    loading = false;   // ✅ error path me bhi false karo
     console.error('[Data] fetchPapers error:', err.message);
     papers = [];
     renderPapers('error', err.message);
-  } finally {
-    loading = false;
   }
 }
 
