@@ -894,9 +894,12 @@ function render() {
 }
 
 function renderPaperCard(p) {
-  // Watermark text: subject ka first letter + "PYQ" — e.g. "M-PYQ", "P-PYQ"
-  const firstLetter = (p.subject || 'P')[0].toUpperCase();
-  const watermark = `${firstLetter}·PYQ`;
+  // Watermark: "2024·QP" (year + QP)
+  const watermark = p.year ? `${p.year}·QP` : 'QP';
+
+  // Big session letter (F/S) - exam_type ka first letter
+  const sessionLetter = p.exam_type ? p.exam_type[0].toUpperCase() : '';
+  const isS = sessionLetter === 'S';
 
   const tags = [
     p.semester && `<span class="paper-tag"><i class="bi bi-journal-bookmark me-1"></i>${escapeHtml(p.semester)}</span>`,
@@ -911,9 +914,9 @@ function renderPaperCard(p) {
   return `
     <div class="col-md-6 col-lg-4">
       <div class="paper-card" data-watermark="${escapeHtml(watermark)}">
+        ${sessionLetter ? `<span class="paper-session${isS ? ' session-s' : ''}" aria-hidden="true">${escapeHtml(sessionLetter)}</span>` : ''}
         <div class="paper-card-head">
           <span class="paper-subject">${escapeHtml(p.subject || 'Other')}</span>
-          ${p.year ? `<span class="paper-year"><i class="bi bi-calendar3"></i>${escapeHtml(p.year)}</span>` : ''}
         </div>
         <div class="paper-title">${escapeHtml(p.title)}</div>
         ${tags ? `<div class="paper-tags">${tags}</div>` : ''}

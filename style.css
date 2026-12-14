@@ -345,3 +345,44 @@ body {
   border-color: #86b7fe;
   box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
 }
+
+
+
+
+
+
+
+/* ============ BIG SESSION LETTER (F / S) - TOP RIGHT ============ */
+.paper-session {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  font-size: 56px;
+  font-weight: 900;
+  line-height: 1;
+  color: rgba(13, 110, 253, 0.15);
+  pointer-events: none;
+  user-select: none;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  letter-spacing: -0.05em;
+  transition: color 0.25s ease;
+  z-index: 0;
+}
+
+.paper-card:hover .paper-session {
+  color: rgba(13, 110, 253, 0.24);
+}
+
+/* S (Supplementary) ke liye amber color */
+.paper-session.session-s {
+  color: rgba(217, 119, 6, 0.18);
+}
+
+.paper-card:hover .paper-session.session-s {
+  color: rgba(217, 119, 6, 0.28);
+}
+
+/* Mobile me thoda chhota */
+@media (max-width: 576px) {
+  .paper-session { font-size: 44px; top: 6px; right: 8px; }
+}
