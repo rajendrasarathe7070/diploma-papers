@@ -66,38 +66,49 @@ async function getSession() {
 
     let token = null;
 
-    // 1. Session object se try karo
-    if (typeof data.session.token === 'string' && data.session.token) {
-      token = data.session.token;
+    // 1. SABSE PEHLE header se JWT try karo (asli JWT yahin hota hai)
+    const headerToken = res.headers.get('set-auth-jwt');
+    if (headerToken) {
+      token = headerToken.replace(/^Bearer\s+/i, '').trim();
     }
 
-    // 2. Response header se try karo (multiple possible names)
-    if (!token) {
-      const headerNames = ['set-auth-jwt', 'x-auth-jwt', 'x-jwt-token', 'authorization'];
-      for (const h of headerNames) {
-        const val = res.headers.get(h);
-        if (val) {
-          // "Bearer xxx" format ho to strip karo
-          token = val.replace(/^Bearer\s+/i, '').trim();
-          break;
-        }
+    // 2. Agar header nahi mila, to session.token use karo
+    //    LEKIN sirf tab jab woh JWT format me ho (3 parts, eyJ se start)
+    if (!token && typeof data.session.token === 'string') {
+      const candidate = data.session.token.trim();
+      if (candidate.split('.').length === 3 && candidate.startsWith('eyJ')) {
+        token = candidate;
       }
     }
 
-    // 3. Dedicated /token endpoint se try karo
+    // 3. Agar ab bhi nahi mila, to /token endpoint se try karo
     if (!token) {
       try {
         const tRes = await authFetch('/token', { method: 'GET' });
         if (tRes.ok) {
-          const tData = await tRes.json();
-          token = tData.token || tData.jwt || tData.access_token || null;
+          const text = await tRes.text();
+          // JSON ya plain text dono handle karo
+          let parsed = null;
+          try { parsed = JSON.parse(text); } catch (_) {}
+          const candidate = parsed
+            ? (parsed.token || parsed.jwt || parsed.access_token || '')
+            : text;
+
+          if (typeof candidate === 'string' && candidate.trim().startsWith('eyJ')) {
+            token = candidate.trim();
+          }
         }
       } catch (_) { /* ignore */ }
     }
 
-    console.log('[Auth] JWT captured:', token ? 'YES' : 'NO');
-    if (!token) {
-      console.warn('[Auth] Session exists but no JWT found. Data API calls may fail with 401.');
+    // Debug: token ka format check karo
+    if (token) {
+      const parts = token.split('.');
+      console.log('[Auth] Token prefix:', token.slice(0, 20));
+      console.log('[Auth] Token parts:', parts.length, '(JWT hone ke liye 3 hone chahiye)');
+      console.log('[Auth] Looks like JWT:', parts.length === 3 && token.startsWith('eyJ'));
+    } else {
+      console.warn('[Auth] Session hai lekin koi valid JWT nahi mila.');
     }
 
     return { token, user: data.user };
@@ -106,7 +117,6 @@ async function getSession() {
     return null;
   }
 }
-
 async function signIn(email, password) {
   const res = await authFetch('/sign-in/email', {
     method: 'POST',
