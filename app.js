@@ -50,6 +50,12 @@ async function authFetch(path, opts = {}) {
   });
 }
 
+/**
+ * Session fetch karo aur JWT token nikaalo.
+ * Better Auth JWT ko alag-alag jagah se expose karta hai —
+ * session.token, response header, ya /token endpoint.
+ * Sab try karte hain taaki Data API ke liye token mil jaye.
+ */
 async function getSession() {
   try {
     const res = await authFetch('/get-session');
@@ -58,15 +64,41 @@ async function getSession() {
     const data = await res.json();
     if (!data?.session || !data?.user) return null;
 
-    // Pehle session.token try karo
-    let token = data.session.token;
+    let token = null;
 
-    // Agar undefined hai, to response header se nikaalo
-    if (!token) {
-      token = res.headers.get('set-auth-jwt');
+    // 1. Session object se try karo
+    if (typeof data.session.token === 'string' && data.session.token) {
+      token = data.session.token;
     }
 
-    console.log('JWT token:', token); // Debug ke liye
+    // 2. Response header se try karo (multiple possible names)
+    if (!token) {
+      const headerNames = ['set-auth-jwt', 'x-auth-jwt', 'x-jwt-token', 'authorization'];
+      for (const h of headerNames) {
+        const val = res.headers.get(h);
+        if (val) {
+          // "Bearer xxx" format ho to strip karo
+          token = val.replace(/^Bearer\s+/i, '').trim();
+          break;
+        }
+      }
+    }
+
+    // 3. Dedicated /token endpoint se try karo
+    if (!token) {
+      try {
+        const tRes = await authFetch('/token', { method: 'GET' });
+        if (tRes.ok) {
+          const tData = await tRes.json();
+          token = tData.token || tData.jwt || tData.access_token || null;
+        }
+      } catch (_) { /* ignore */ }
+    }
+
+    console.log('[Auth] JWT captured:', token ? 'YES' : 'NO');
+    if (!token) {
+      console.warn('[Auth] Session exists but no JWT found. Data API calls may fail with 401.');
+    }
 
     return { token, user: data.user };
   } catch (err) {
@@ -102,21 +134,35 @@ async function signOut() {
 }
 
 /* ============================================================
-   API — DATA (Neon Data API = PostgREST-compatible)
+   API — DATA (Neon Data API)
+
+   IMPORTANT FIXES:
+   - credentials: 'include' HATAYA — Data API Bearer token use
+     karta hai, cookies nahi. Credentials include karne se
+     CORS preflight fail ho sakta tha.
+   - Content-Type sirf tab add karte hain jab body ho (POST/PATCH).
+     GET par isse unnecessary preflight trigger hota tha.
    ============================================================ */
 async function dataFetch(path, opts = {}) {
   const headers = {
-    'Content-Type': 'application/json',
     'Accept': 'application/json',
     ...(opts.headers || {}),
   };
+
+  // Content-Type sirf tab jab body ho
+  if (opts.body && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  // JWT token agar available hai to lagao
   if (session?.token) {
     headers['Authorization'] = `Bearer ${session.token}`;
   }
+
   return fetch(`${DATA_URL}${path}`, {
     ...opts,
     headers,
-    credentials: 'include',
+    // NOTE: credentials: 'include' yahan NAHI hai — CORS break karta tha
   });
 }
 
@@ -125,39 +171,61 @@ async function fetchPapers() {
   renderPapers();
 
   try {
-    const params = new URLSearchParams();
-    params.set('select', '*');
-    params.set('order', 'created_at.desc');
+    // Query string manually build karte hain taaki encoding clean rahe
+    const parts = ['select=*', 'order=created_at.desc'];
 
-    if (filters.subject)  params.set('subject',  `eq.${filters.subject}`);
-    if (filters.semester) params.set('semester', `eq.${filters.semester}`);
-    if (filters.year)     params.set('year',     `eq.${Number(filters.year)}`);
-
-    const s = filters.search.trim();
-    if (s) {
-      const safe = s.replace(/[%_*]/g, '\\$&');
-      params.set('or', `(title.ilike.*${safe}*,subject.ilike.*${safe}*,semester.ilike.*${safe}*)`);
+    if (filters.subject) {
+      parts.push(`subject=eq.${encodeURIComponent(filters.subject)}`);
+    }
+    if (filters.semester) {
+      parts.push(`semester=eq.${encodeURIComponent(filters.semester)}`);
+    }
+    if (filters.year) {
+      parts.push(`year=eq.${Number(filters.year)}`);
     }
 
-    const res = await dataFetch(`/papers?${params.toString()}`);
+    const searchTerm = filters.search.trim();
+    if (searchTerm) {
+      // PostgREST `or=` syntax — multiple ilike columns
+      const s = searchTerm.replace(/[%_*]/g, '\\$&');
+      const orExpr = `(title.ilike.*${s}*,subject.ilike.*${s}*,semester.ilike.*${s}*)`;
+      parts.push(`or=${encodeURIComponent(orExpr)}`);
+    }
+
+    const url = `/papers?${parts.join('&')}`;
+
+    console.log('[Data] URL:', DATA_URL + url);
+    console.log('[Data] Token present:', session?.token ? 'YES' : 'NO');
+    console.log('[Data] Session user:', session?.user?.email || '(none)');
+
+    const res = await dataFetch(url);
 
     if (!res.ok) {
+      // Exact error detail capture karo
+      const errorBody = await res.text().catch(() => '<no body>');
+      console.error('[Data] HTTP Status:', res.status);
+      console.error('[Data] Response Body:', errorBody);
+
       if (res.status === 401 || res.status === 403) {
         papers = [];
         renderPapers('auth');
+        loading = false;
         return;
       }
-      throw new Error('Failed to load papers');
+
+      // Baaki status (400/404/500) ke liye detailed error throw karo
+      throw new Error(`HTTP ${res.status}: ${errorBody.slice(0, 300)}`);
     }
 
     const data = await res.json();
     papers = Array.isArray(data) ? data : [];
     $('stat-total').textContent = papers.length;
+    console.log('[Data] Loaded papers:', papers.length);
     renderPapers();
   } catch (err) {
-    console.error('fetchPapers error:', err);
+    console.error('[Data] fetchPapers error:', err.message);
     papers = [];
-    renderPapers('error');
+    renderPapers('error', err.message);
   } finally {
     loading = false;
   }
@@ -166,12 +234,23 @@ async function fetchPapers() {
 async function insertPaper(paper) {
   const res = await dataFetch('/papers', {
     method: 'POST',
-    headers: { 'Prefer': 'return=representation' },
+    headers: {
+      'Prefer': 'return=representation',
+    },
     body: JSON.stringify(paper),
   });
+
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || `Upload failed (${res.status})`);
+    const body = await res.text().catch(() => '');
+    console.error('[Data] Insert failed. Status:', res.status, 'Body:', body);
+    let msg = `Upload failed (${res.status})`;
+    try {
+      const parsed = JSON.parse(body);
+      msg = parsed.message || parsed.error || msg;
+    } catch (_) {
+      msg = body.slice(0, 200) || msg;
+    }
+    throw new Error(msg);
   }
   return res.json();
 }
@@ -179,7 +258,7 @@ async function insertPaper(paper) {
 /* ============================================================
    UI — RENDER
    ============================================================ */
-function renderPapers(state = 'normal') {
+function renderPapers(state = 'normal', errorDetail = '') {
   const grid = $('papers-grid');
 
   if (loading) {
@@ -208,7 +287,14 @@ function renderPapers(state = 'normal') {
       <div class="empty-state">
         <div class="empty-emoji">⚠️</div>
         <div class="empty-title">Could not load papers</div>
-        <p class="empty-subtitle">Check your config.js URLs or CORS settings.</p>
+        <p class="empty-subtitle">${escapeHtml(errorDetail || 'Unknown error')}</p>
+        <p class="empty-subtitle" style="margin-top:12px; font-size:12px; opacity:0.7">
+          F12 → Console mein detailed logs dekhein
+        </p>
+        <button class="btn btn-primary" style="margin-top:16px"
+          onclick="fetchPapers()">
+          Retry
+        </button>
       </div>`;
     return;
   }
@@ -280,8 +366,6 @@ function updateAuthUI() {
    ============================================================ */
 function populateSelect(id, items, placeholder = true) {
   const sel = $(id);
-  const existing = sel.querySelector('option');
-  // Keep first placeholder option, replace rest
   while (sel.options.length > (placeholder ? 1 : 0)) sel.remove(1);
   items.forEach((item) => {
     const o = document.createElement('option');
@@ -308,14 +392,10 @@ function openModal(id)  { $(id).hidden = false; }
 function closeModal(id) { $(id).hidden = true; }
 
 document.addEventListener('click', (e) => {
-  // Close modal by button
   const closeBtn = e.target.closest('[data-close]');
   if (closeBtn) closeModal(closeBtn.dataset.close);
-
-  // Close modal by clicking outside
   if (e.target.classList?.contains('modal')) e.target.hidden = true;
 
-  // Toggle user dropdown
   if (e.target.closest('#user-btn')) {
     $('user-dropdown').hidden = !$('user-dropdown').hidden;
   } else if (!e.target.closest('#user-menu')) {
@@ -340,16 +420,13 @@ document.querySelectorAll('.auth-tab').forEach((tab) => {
    EVENT BINDINGS
    ============================================================ */
 function bindEvents() {
-  // Sign In open
   $('btn-signin').addEventListener('click', () => openModal('auth-modal'));
 
-  // Upload open
   $('btn-upload').addEventListener('click', () => {
     if (!session) { openModal('auth-modal'); return; }
     openModal('upload-modal');
   });
 
-  // Sign Out
   $('btn-signout').addEventListener('click', async () => {
     await signOut();
     $('user-dropdown').hidden = true;
@@ -357,7 +434,7 @@ function bindEvents() {
     fetchPapers();
   });
 
-  // Sign In submit
+  // Sign In
   $('signin-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const errEl = $('signin-error');
@@ -380,7 +457,7 @@ function bindEvents() {
     }
   });
 
-  // Sign Up submit
+  // Sign Up
   $('signup-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const errEl = $('signup-error');
@@ -407,7 +484,7 @@ function bindEvents() {
     }
   });
 
-  // Upload submit
+  // Upload
   $('upload-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const errEl = $('upload-error');
@@ -501,12 +578,13 @@ async function init() {
   populateAllSelects();
   bindEvents();
 
-  // Check if already logged in
   session = await getSession();
   updateAuthUI();
 
-  // Load papers
   fetchPapers();
 }
 
 document.addEventListener('DOMContentLoaded', init);
+
+// Retry button ke liye global expose
+window.fetchPapers = fetchPapers;
